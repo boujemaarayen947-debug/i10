@@ -1,0 +1,692 @@
+
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MyHealth AI — Professional Student Demo</title>
+<meta name="description" content="All-in-one professional health demo: symptom triage, ECG demo, calories & nutrition, fitness, sleep & mood — single file app for presentation." />
+<style>
+  /* ========== THEME & LAYOUT ========== */
+  :root{
+    --bg1:#0f172a; --bg2:#0f4c81; --card:#ffffff; --glass: rgba(255,255,255,0.06);
+    --accent:#7c3aed; --accent-2:#06b6d4; --muted:#94a3b8; --success:#10b981; --warn:#f59e0b; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg1),var(--bg2)); color:#0b1220;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+  main{max-width:1200px;margin:28px auto;padding:18px}
+  header{display:flex;align-items:center;justify-content:space-between;color:white;padding:12px 18px;border-radius:12px;backdrop-filter: blur(6px)}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#f472b6,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:20px}
+  .brand h1{margin:0;font-size:18px}
+  nav{display:flex;gap:12px;align-items:center}
+  nav a{color:rgba(255,255,255,0.95);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+  nav a:hover{background:rgba(255,255,255,0.04)}
+
+  .grid{display:grid;grid-template-columns: 1fr 420px; gap:18px; align-items:start;}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} nav{display:none} }
+
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.98), white); border-radius:14px; padding:18px; box-shadow:0 14px 40px rgba(2,6,23,0.4)}
+  h2{margin:0 0 8px 0;font-size:20px}
+  p.lead{margin:0;color:var(--muted)}
+  .muted{color:var(--muted);font-size:14px}
+
+  .section-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .row{display:flex;gap:12px;align-items:center}
+  input[type="number"], input[type="text"], select, textarea {
+    width:100%;padding:10px;border-radius:10px;border:1px solid #e6eef8;font-size:14px;margin-top:6px;
+  }
+  .btn { background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+  .btn.secondary { background: transparent; border:2px solid rgba(124,58,237,0.12); color:var(--accent); }
+  .btn.ghost { background:transparent; color:var(--muted); border:1px dashed rgba(0,0,0,0.06) }
+  .small{font-size:13px;color:var(--muted)}
+
+  /* ========== SYMPTOM / TRIAGE ========== */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{padding:8px 12px;border-radius:999px;background:#f8fafc;border:1px solid #eef2ff;cursor:pointer;font-weight:700}
+  .chip.selected{background:linear-gradient(90deg,#fde68a,#fca5a5);box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+
+  .resultBox{margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc}
+  .resultBox.ok{border-left:5px solid var(--success)}
+  .resultBox.warn{border-left:5px solid var(--warn)}
+  .resultBox.danger{border-left:5px solid var(--danger)}
+
+  /* progress & calories */
+  .progress-wrap{background:#f1f5f9;border-radius:10px;padding:8px}
+  .progress{height:14px;border-radius:8px;background:#e6eef8;overflow:hidden}
+  .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ff7b54,#ffd166);transition:width 450ms}
+
+  ul.foodlist{padding-left:16px;margin-top:8px}
+  ul.foodlist li{margin:6px 0;display:flex;justify-content:space-between;align-items:center;padding:6px;background:#fff;border-radius:8px}
+
+  /* ECG canvas */
+  .ecg{background:#061025;border-radius:10px;padding:8px;color:#9ad7ff}
+  canvas.ecg-canvas{width:100%;height:140px;border-radius:8px;display:block}
+
+  /* footer */
+  footer{color:#cbd5e1;margin-top:20px;text-align:center;font-size:13px}
+
+  /* small responsive tweaks */
+  @media (max-width:540px){
+    .card{padding:14px}
+    .logo{width:44px;height:44px;font-size:18px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo">MH</div>
+      <div>
+        <h1>MyHealth AI <span style="font-weight:500;font-size:12px;color:#e2e8f0">— Student Pro Demo</span></h1>
+        <div class="small">Explainable triage • ECG demo • Calories • Fitness • Sleep</div>
+      </div>
+    </div>
+    <nav aria-label="Main">
+      <a href="#triage">Triage</a>
+      <a href="#ecg">ECG</a>
+      <a href="#calories">Calories</a>
+      <a href="#fitness">Fitness</a>
+      <a href="#sleep">Sleep</a>
+    </nav>
+  </header>
+
+  <section class="grid" style="margin-top:18px">
+    <div>
+
+      <!-- HERO / OVERVIEW -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2>Professional MyHealth AI Demo</h2>
+            <p class="lead">A single-file, polished student project showing explainable medical triage, synthetic ECG analysis, calorie & nutrition tracking, fitness tools and sleep/mood logs. Use this to present your AI & health skills.</p>
+            <p class="small">All logic runs in the browser. No servers. Includes downloadable C demos.</p>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Made with ❤️ by student —</div>
+            <div class="small">Assisted by ChatGPT (GPT-5 Thinking mini)</div>
+            <div style="height:8px"></div>
+            <button class="btn" onclick="scrollTo('#triage')">Try the live triage</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRIAGE / SYMPTOM CHECKER -->
+      <div id="triage" class="card" style="margin-bottom:16px">
+        <div class="section-title">
+          <h2>Explainable Symptom Triage</h2>
+          <span class="small muted">Rule-based + red-flag safety override</span>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <label>Age</label>
+            <input id="triage_age" type="number" min="0" max="130" value="25">
+            <label style="margin-top:8px">Sex</label>
+            <select id="triage_sex"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+            <label style="margin-top:8px">Temperature (°C, optional)</label>
+            <input id="triage_temp" type="number" step="0.1" min="30" max="44" placeholder="e.g. 38.5">
+            <label style="margin-top:8px">SpO₂ (optional %)</label>
+            <input id="triage_spo2" type="number" min="50" max="100" placeholder="e.g. 95">
+            <label style="margin-top:8px">Heart rate (bpm, optional)</label>
+            <input id="triage_hr" type="number" min="20" max="220" placeholder="e.g. 78">
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <label>Symptoms (click)</label>
+            <div id="triage_chips" class="chips"></div>
+            <label style="margin-top:10px">Red flags (check any)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+              <label><input id="rf_short" type="checkbox"> Severe breathing</label>
+              <label><input id="rf_chest" type="checkbox"> Chest pain</label>
+              <label><input id="rf_bleed" type="checkbox"> Severe bleeding</label>
+              <label><input id="rf_conf" type="checkbox"> Confusion / fainting</label>
+            </div>
+
+            <div style="margin-top:12px">
+              <button class="btn" onclick="triageAssess()">Assess</button>
+              <button class="btn secondary" style="margin-left:8px" onclick="triageReset()">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="triage_result" style="margin-top:12px"></div>
+      </div>
+
+      <!-- ECG -->
+      <div id="ecg" class="card" style="margin-bottom:16px">
+        <div class="section-title">
+          <h2>ECG Generator & Analyzer</h2>
+          <span class="small muted">Synthetic waveform, peak detection, HR, SDNN + basic flags</span>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <label>Duration (s)</label>
+            <input id="ecg_dur" type="number" value="8" min="2" max="60">
+            <label style="margin-top:8px">Sampling rate (Hz)</label>
+            <input id="ecg_fs" type="number" value="250" min="100" max="2000">
+            <label style="margin-top:8px">Target HR (bpm)</label>
+            <input id="ecg_hr" type="number" value="72" min="30" max="180">
+            <div style="margin-top:10px">
+              <button class="btn" onclick="ecgGenerate()">Generate & Analyze</button>
+              <button class="btn secondary" onclick="ecgClear()">Clear</button>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <div class="ecg card" style="padding:10px;background:#021025;color:#9ad7ff">
+              <canvas id="ecgCanvas" class="ecg-canvas"></canvas>
+            </div>
+            <div id="ecg_info" class="small" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FITNESS -->
+      <div id="fitness" class="card" style="margin-bottom:16px">
+        <div class="section-title">
+          <h2>Fitness & Body Metrics</h2>
+          <span class="small muted">BMI, BMR, daily calorie target (Mifflin St-Jeor)</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <label>Age</label><input id="fit_age" type="number" value="25">
+            <label style="margin-top:8px">Sex</label><select id="fit_sex"><option value="male">Male</option><option value="female">Female</option></select>
+            <label style="margin-top:8px">Weight (kg)</label><input id="fit_weight" type="number" value="70">
+            <label style="margin-top:8px">Height (cm)</label><input id="fit_height" type="number" value="175">
+            <label style="margin-top:8px">Activity level</label>
+            <select id="fit_activity">
+              <option value="1.2">Sedentary (little/no exercise)</option>
+              <option value="1.375">Light (1-3 days/week)</option>
+              <option value="1.55">Moderate (3-5 days/week)</option>
+              <option value="1.725">Active (6-7 days/week)</option>
+              <option value="1.9">Very active / athlete</option>
+            </select>
+            <div style="margin-top:10px">
+              <button class="btn" onclick="computeFitness()">Compute</button>
+              <button class="btn ghost" onclick="fitnessReset()">Reset</button>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <div id="fit_result" class="resultBox" style="padding:12px;border-radius:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLEEP & MOOD -->
+      <div id="sleep" class="card" style="margin-bottom:16px">
+        <div class="section-title">
+          <h2>Sleep & Mood Journal</h2>
+          <span class="small muted">Log sleep hours & mood; see trends saved locally</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <label>Date</label><input id="log_date" type="date">
+            <label style="margin-top:8px">Sleep hours</label><input id="log_sleep" type="number" min="0" max="24" step="0.1">
+            <label style="margin-top:8px">Mood</label>
+            <select id="log_mood"><option value="5">😀 Great</option><option value="4">🙂 Good</option><option value="3">😐 Okay</option><option value="2">😟 Low</option><option value="1">😔 Bad</option></select>
+            <div style="margin-top:10px">
+              <button class="btn" onclick="saveLog()">Save</button>
+            </div>
+          </div>
+          <div style="flex:1;min-width:220px">
+            <div id="log_list" class="small"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR: CALORIES & DOWNLOADS -->
+    <aside>
+      <div class="card" id="calories" style="margin-bottom:16px">
+        <div class="section-title"><h2>Calories & Food Tracker</h2><span class="small muted">Personal target from Fitness calculations</span></div>
+        <label>Quick-add food</label>
+        <select id="food_select">
+          <option value="apple" data-cal="95">🍎 Apple — 95 kcal</option>
+          <option value="banana" data-cal="105">🍌 Banana — 105 kcal</option>
+          <option value="bread" data-cal="80">🍞 Bread slice — 80 kcal</option>
+          <option value="pizza" data-cal="285">🍕 Pizza slice — 285 kcal</option>
+          <option value="burger" data-cal="354">🍔 Burger — 354 kcal</option>
+          <option value="salad" data-cal="150">🥗 Salad — 150 kcal</option>
+          <option value="rice" data-cal="200">🍚 Rice bowl — 200 kcal</option>
+          <option value="chicken" data-cal="220">🍗 Chicken (100g) — 220 kcal</option>
+        </select>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" onclick="addFood()">Add</button>
+          <button class="btn secondary" onclick="clearFood()">Clear</button>
+        </div>
+
+        <div style="margin-top:12px" class="progress-wrap">
+          <div style="display:flex;justify-content:space-between"><div class="small">Consumed</div><div class="small" id="cal_count">0 kcal</div></div>
+          <div class="progress" style="margin-top:8px"><i id="cal_bar"></i></div>
+          <div style="margin-top:8px;display:flex;justify-content:space-between"><div class="small">Goal</div><div class="small" id="cal_goal">2000 kcal</div></div>
+        </div>
+
+        <ul id="food_history" class="foodlist small" style="margin-top:10px"></ul>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Download & Presentation</h3>
+        <p class="small">Download the C demos used in the project and a short presentation outline.</p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" onclick="download('symptom_checker.c',SYMPTOM_C)">symptom_checker.c</button>
+          <button class="btn secondary" onclick="download('triage_ecg_demo.c',TRIAGE_C)">triage_ecg_demo.c</button>
+        </div>
+        <div style="margin-top:10px">
+          <button class="btn ghost" onclick="download('Presentation.txt',PRESENTATION)">Presentation Outline</button>
+        </div>
+      </div>
+
+      <div class="card small">
+        <strong>Presentation Tips</strong>
+        <ul>
+          <li>Run the emergency triage demo to show safety red-flags.</li>
+          <li>Generate synthetic ECG and explain RR/SDNN metrics.</li>
+          <li>Show personalized calorie goal and add foods live.</li>
+          <li>Explain explainability: show weights & how R was computed.</li>
+        </ul>
+      </div>
+    </aside>
+  </section>
+
+  <footer>
+    <div class="small">Educational demo — not medical advice. For presentation only. Built with help from ChatGPT (GPT-5 Thinking mini).</div>
+  </footer>
+</main>
+
+<script>
+/* =========================
+   Shared utilities & data
+   ========================= */
+const SYM_OPTS = [
+  {k:'fever', t:'Fever'}, {k:'cough', t:'Cough'}, {k:'sorethroat', t:'Sore throat'},
+  {k:'shortbreath', t:'Shortness of breath'}, {k:'chestpain', t:'Chest pain'},
+  {k:'abdpain', t:'Abdominal pain'}, {k:'vomit', t:'Vomiting'}, {k:'diarrhea', t:'Diarrhea'},
+  {k:'rash', t:'Rash'}, {k:'headache', t:'Headache'}, {k:'fatigue', t:'Fatigue'}, {k:'losssmell', t:'Loss of smell'}
+];
+
+/* =========================
+   TRIAGE UI setup
+   ========================= */
+const triageChips = document.getElementById('triage_chips');
+const selected = new Set();
+SYM_OPTS.forEach(s=>{
+  const d = document.createElement('div'); d.className='chip'; d.innerText=s.t; d.dataset.k=s.k;
+  d.onclick = ()=>{ d.classList.toggle('selected'); if(selected.has(s.k)) selected.delete(s.k); else selected.add(s.k); };
+  triageChips.appendChild(d);
+});
+
+function triageReset(){
+  document.getElementById('triage_age').value = 25;
+  document.getElementById('triage_temp').value = '';
+  document.getElementById('triage_spo2').value = '';
+  document.getElementById('triage_hr').value = '';
+  ['rf_short','rf_chest','rf_bleed','rf_conf'].forEach(id=>document.getElementById(id).checked=false);
+  document.querySelectorAll('#triage_chips .chip.selected').forEach(c=>c.classList.remove('selected'));
+  selected.clear();
+  document.getElementById('triage_result').innerHTML='';
+}
+
+function clamp(v,lo,hi){ return v<lo?lo:(v>hi?hi:v); }
+
+function triageAssess(){
+  const age = parseInt(document.getElementById('triage_age').value||0);
+  const temp = parseFloat(document.getElementById('triage_temp').value||-1);
+  const spo2 = parseFloat(document.getElementById('triage_spo2').value||-1);
+  const hr = parseInt(document.getElementById('triage_hr').value||-1);
+  const rf_short = document.getElementById('rf_short').checked;
+  const rf_chest = document.getElementById('rf_chest').checked;
+  const rf_bleed = document.getElementById('rf_bleed').checked;
+  const rf_conf = document.getElementById('rf_conf').checked;
+
+  // red flag
+  let red_flag = rf_short || rf_chest || rf_bleed || rf_conf;
+  if(selected.has('shortbreath') && spo2>0 && spo2<92) red_flag = true;
+
+  // symptom scoring (hand-crafted)
+  let score = {cold:0, flu:0, pneum:0, gi:0, mig:0, skin:0, uti:0};
+  if(selected.has('cough')){ score.cold+=1; score.flu+=1; score.pneum+=1.5; }
+  if(selected.has('sorethroat')){ score.cold+=1; score.flu+=0.8; }
+  if(selected.has('fever')){
+    let tscore=1;
+    if(temp>0){ if(temp>=39) tscore=2; else if(temp>=38) tscore=1.2; else tscore=0.8; }
+    score.flu += 1.5*tscore; score.pneum += 1.5*tscore; score.cold += 0.5*tscore; score.gi += 0.8*tscore;
+  }
+  if(selected.has('fatigue')){ score.flu+=1.2; score.cold+=0.5; }
+  if(selected.has('losssmell')){ score.flu+=1.5; score.cold+=0.6; }
+  if(selected.has('headache')){ score.mig+=1.5; score.flu+=0.6; }
+  if(selected.has('abdpain')){ score.gi+=1; }
+  if(selected.has('vomit')){ score.gi+=1.5; }
+  if(selected.has('diarrhea')){ score.gi+=1.5; }
+  if(selected.has('rash')){ score.skin+=1.5; score.flu+=0.2; }
+  if(selected.has('shortbreath')){ score.pneum += 2.0; score.flu += 0.8; }
+  if(selected.has('chestpain')){ score.pneum += 2.0; score.cold += 0.2; }
+  if(spo2>0 && spo2<94) score.pneum += 2.0;
+  if(hr>0 && hr>=120){ score.pneum+=0.8; score.flu+=0.5; }
+  if(age>=65){ score.pneum+=1.2; score.uti+=0.5; }
+
+  // probabilities
+  let raw_total = Object.values(score).reduce((a,b)=>a+b,0);
+  if(raw_total < 1e-6) raw_total = 1.0;
+  const probs = Object.fromEntries(Object.entries(score).map(([k,v])=>[k, clamp(v/raw_total,0,1)]));
+
+  // triage R
+  let symptom_sev = 0;
+  if(selected.has('fever')) symptom_sev += 1.5;
+  if(selected.has('shortbreath')) symptom_sev += 2;
+  if(selected.has('chestpain')) symptom_sev += 2;
+  if(selected.has('abdpain')) symptom_sev += 1;
+  if(selected.has('vomit') || selected.has('diarrhea')) symptom_sev += 1;
+  if(rf_conf) symptom_sev += 2.5;
+  let vital = 0;
+  if(temp>0){ if(temp>=39) vital+=1.5; else if(temp>=38) vital+=0.8; }
+  if(spo2>0){ if(spo2<92) vital += 3.0; else if(spo2<95) vital+=1.0; }
+  if(hr>0){ if(hr>=130) vital+=1.0; else if(hr>=110) vital+=0.5; }
+  let comorb = (age>=65)?1:0;
+  const w_symp=1.0,w_vital=1.5,w_com=1.0,w_red=10;
+  const R = w_symp*symptom_sev + w_vital*vital + w_com*comorb + (red_flag? w_red:0);
+
+  let triageText='Self-care / watchful waiting', triageClass='ok';
+  if(red_flag){ triageText='EMERGENCY: Go to Emergency Department NOW'; triageClass='danger'; }
+  else if(R>=8){ triageText='Go to Emergency Department (ED) now'; triageClass='danger'; }
+  else if(R>=4){ triageText='See GP / urgent clinic soon'; triageClass='warn'; }
+
+  // prepare output
+  const sorted = Object.entries(probs).sort((a,b)=>b[1]-a[1]);
+  let html = `<div class="resultBox ${triageClass}"><strong>${triageText}</strong><div class="small" style="margin-top:6px">Risk score: ${R.toFixed(2)}</div>`;
+  html += `<div style="margin-top:10px"><strong>Top probable conditions</strong>`;
+  sorted.slice(0,4).forEach(([k,v])=>{
+    const pretty = {cold:'Common cold',flu:'Influenza-like',pneum:'Pneumonia',gi:'Gastroenteritis',mig:'Migraine',skin:'Skin infection',uti:'UTI'}[k]||k;
+    html += `<div style="display:flex;justify-content:space-between;margin-top:6px"><div>${pretty}</div><div style="font-weight:800">${Math.round(v*100)}%</div></div>`;
+  });
+  html += `</div><div style="margin-top:10px" class="small">Why: contributions are from selected symptoms, vitals and age. Red-flag overrides are safety-first.</div></div>`;
+  document.getElementById('triage_result').innerHTML = html;
+}
+
+/* =========================
+   ECG: synthetic + analysis
+   ========================= */
+
+function generateSyntheticECG(ns, fs, hr){
+  const samplesPerBeat = Math.max(1, Math.round((60/hr) * fs));
+  const arr = new Float32Array(ns);
+  let idx = 0;
+  while(idx < ns){
+    const peak = Math.min(ns-1, idx + Math.round(samplesPerBeat*0.5));
+    for(let k=-6;k<=6;k++){
+      const p = peak + k;
+      if(p<0 || p>=ns) continue;
+      const g = Math.exp(-0.5*(k*k)/4.0);
+      arr[p] += 1.0 * g;
+    }
+    idx += samplesPerBeat;
+  }
+  for(let i=0;i<ns;i++){
+    const t = i/fs;
+    arr[i] += 0.18*Math.sin(2*Math.PI*0.33*t) + (Math.random()-0.5)*0.06;
+  }
+  return arr;
+}
+
+function movingAverage(arr,w){
+  const out = new Float32Array(arr.length);
+  const half = Math.floor(w/2);
+  for(let i=0;i<arr.length;i++){
+    let s=0,c=0;
+    const start = Math.max(0,i-half), end=Math.min(arr.length-1,i+half);
+    for(let j=start;j<=end;j++){ s+=arr[j]; c++; }
+    out[i]=s/c;
+  }
+  return out;
+}
+
+function detectPeaks(x,minDist,threshold){
+  const peaks=[];
+  for(let i=1;i<x.length-1;i++){
+    if(x[i]>x[i-1] && x[i]>=x[i+1] && x[i]>=threshold){
+      if(peaks.length===0 || (i - peaks[peaks.length-1]) >= minDist){
+        peaks.push(i);
+      }
+    }
+  }
+  return peaks;
+}
+
+function ecgGenerate(){
+  const dur = Math.max(2, parseInt(document.getElementById('ecg_dur').value||8));
+  const fs = Math.max(100, parseInt(document.getElementById('ecg_fs').value||250));
+  const hr = Math.max(30, parseInt(document.getElementById('ecg_hr').value||72));
+  const ns = dur * fs;
+  const sig = generateSyntheticECG(ns, fs, hr);
+  analyzeAndDraw(sig, fs);
+}
+
+function analyzeAndDraw(signal, fs){
+  const canvas = document.getElementById('ecgCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth || 520;
+  const height = canvas.clientHeight || 140;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,width,height);
+
+  const sm = movingAverage(signal,5);
+  let mn = sm[0], mx = sm[0];
+  for(let i=1;i<sm.length;i++){ if(sm[i]<mn) mn=sm[i]; if(sm[i]>mx) mx=sm[i]; }
+  const threshold = mn + 0.35*(mx-mn);
+  const minDist = Math.round(0.25*fs);
+  const peaks = detectPeaks(sm, minDist, threshold);
+
+  // draw waveform
+  ctx.lineWidth=1.2; ctx.strokeStyle='#06b6d4'; ctx.beginPath();
+  for(let i=0;i<sm.length;i++){
+    const x = (i / (sm.length-1)) * width;
+    const v = (sm[i] - mn) / (mx - mn + 1e-9);
+    const y = height - 12 - v*(height-24);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // peaks
+  ctx.fillStyle='#ffd166'; peaks.forEach(p=>{
+    const x = (p / (sm.length-1)) * width;
+    ctx.beginPath(); ctx.arc(x, 10, 4, 0, Math.PI*2); ctx.fill();
+  });
+
+  // compute RR
+  if(peaks.length < 2){
+    document.getElementById('ecg_info').innerHTML = '<div class="small">Too few peaks detected for reliable HR.</div>';
+    return;
+  }
+  const rr = [];
+  for(let i=0;i<peaks.length-1;i++) rr.push((peaks[i+1]-peaks[i]) / fs);
+  const meanRR = rr.reduce((a,b)=>a+b,0)/rr.length;
+  const sd = Math.sqrt(rr.reduce((a,b)=>a+(b-meanRR)*(b-meanRR),0) / Math.max(1, rr.length-1));
+  const meanHR = 60.0 / meanRR;
+  const cv = sd / meanRR;
+  const brady = meanHR < 50;
+  const tachy = meanHR > 100;
+  const af = rr.length>=6 && cv > 0.12 && sd > 0.06;
+
+  let infoHtml = `<div><strong>Peaks:</strong> ${peaks.length} • <strong>HR:</strong> ${meanHR.toFixed(1)} bpm</div>`;
+  infoHtml += `<div class="small">Mean RR=${meanRR.toFixed(3)} s • SDNN=${sd.toFixed(3)} s • CV=${cv.toFixed(3)}</div>`;
+  if(brady) infoHtml += `<div style="color:${getComputedStyle(document.documentElement).getPropertyValue('--danger')||'#7f1d1d'}">• Bradycardia (HR < 50)</div>`;
+  if(tachy) infoHtml += `<div style="color:${getComputedStyle(document.documentElement).getPropertyValue('--warn')||'#f59e0b'}">• Tachycardia (HR > 100)</div>`;
+  if(af) infoHtml += `<div style="color:#b45309">• Irregular RR → possible AF (demo)</div>`;
+  if(!brady && !tachy && !af) infoHtml += `<div style="color:${getComputedStyle(document.documentElement).getPropertyValue('--success')||'#10b981'}">• No major anomaly detected by demo rules</div>`;
+  infoHtml += `<div class="small" style="margin-top:8px"><strong>RR example:</strong> ${rr.slice(0,8).map(x=>x.toFixed(3)).join(', ')}${rr.length>8?', ...':''}</div>`;
+
+  document.getElementById('ecg_info').innerHTML = infoHtml;
+}
+
+function ecgClear(){
+  const canvas = document.getElementById('ecgCanvas'); const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height); document.getElementById('ecg_info').innerHTML='';
+}
+
+/* =========================
+   FITNESS: BMI, BMR, CALORIES
+   ========================= */
+
+function computeFitness(){
+  const age = parseInt(document.getElementById('fit_age').value||25);
+  const sex = document.getElementById('fit_sex').value;
+  const weight = parseFloat(document.getElementById('fit_weight').value||70);
+  const height = parseFloat(document.getElementById('fit_height').value||170);
+  const activity = parseFloat(document.getElementById('fit_activity').value||1.55);
+  const height_m = height/100;
+  const bmi = weight / (height_m*height_m);
+  // Mifflin-St Jeor
+  let bmr = 10*weight + 6.25*height - 5*age + (sex==='male'?5:-161);
+  const daily = Math.round(bmr * activity);
+  // display
+  const res = document.getElementById('fit_result');
+  res.innerHTML = `<div style="font-weight:800">BMI: ${bmi.toFixed(1)} • BMR: ${Math.round(bmr)} kcal/day</div>
+    <div class="small" style="margin-top:8px">Daily maintenance calories (activity factor): <strong>${daily} kcal</strong></div>
+    <div style="margin-top:8px" class="small">Recommendations: ${bmi<18.5? 'Underweight — consider caloric increase' : bmi<25 ? 'Normal weight — maintain' : 'Overweight — consider moderate deficit & exercise'}</div>`;
+  // sync calories goal
+  document.getElementById('cal_goal').innerText = daily;
+  localStorage.setItem('myhealth_cal_goal', daily);
+}
+
+function fitnessReset(){
+  document.getElementById('fit_age').value = 25;
+  document.getElementById('fit_weight').value = 70;
+  document.getElementById('fit_height').value = 175;
+  document.getElementById('fit_activity').value = 1.55;
+  document.getElementById('fit_sex').value = 'male';
+  document.getElementById('fit_result').innerHTML = '';
+}
+
+/* =========================
+   CALORIES / FOOD TRACKER
+   ========================= */
+
+let calConsumed = parseInt(localStorage.getItem('calConsumed')||0);
+let calGoal = parseInt(localStorage.getItem('calGoal')||2000);
+document.getElementById('cal_count').innerText = calConsumed;
+document.getElementById('cal_goal').innerText = calGoal;
+document.getElementById('cal_bar').style.width = Math.min(100, (calConsumed/calGoal)*100)+'%';
+const foodHistoryEl = document.getElementById('food_history');
+
+function addFood(){
+  const sel = document.getElementById('food_select');
+  const opt = sel.options[sel.selectedIndex];
+  const name = opt.text;
+  const cal = parseInt(opt.getAttribute('data-cal')||0);
+  calConsumed += cal;
+  updateCalUI();
+  pushFood({name,cal,time:Date.now()});
+  if(calConsumed > calGoal) alert('⚠️ You exceeded your daily calorie goal!');
+}
+
+function clearFood(){
+  if(!confirm('Clear food history and reset calories?')) return;
+  calConsumed = 0;
+  foodHistory = [];
+  updateCalUI();
+  renderFoodHistory();
+  saveFoodHistory();
+}
+
+function updateCalUI(){
+  document.getElementById('cal_count').innerText = calConsumed;
+  const pct = Math.min(100, (calConsumed/calGoal)*100);
+  document.getElementById('cal_bar').style.width = pct + '%';
+  localStorage.setItem('calConsumed', calConsumed);
+}
+
+let foodHistory = JSON.parse(localStorage.getItem('foodHistory')||'[]');
+function pushFood(item){ foodHistory.unshift(item); if(foodHistory.length>50) foodHistory.pop(); renderFoodHistory(); saveFoodHistory(); }
+function saveFoodHistory(){ localStorage.setItem('foodHistory', JSON.stringify(foodHistory)); }
+function renderFoodHistory(){
+  foodHistoryEl.innerHTML = '';
+  foodHistory.forEach(f=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${f.name}</div><div style="font-weight:800">${f.cal} kcal</div>`;
+    foodHistoryEl.appendChild(li);
+  });
+}
+renderFoodHistory();
+
+/* =========================
+   SLEEP & MOOD LOGS
+   ========================= */
+
+function saveLog(){
+  const date = document.getElementById('log_date').value || new Date().toISOString().slice(0,10);
+  const sleep = parseFloat(document.getElementById('log_sleep').value||0);
+  const mood = parseInt(document.getElementById('log_mood').value||3);
+  const logs = JSON.parse(localStorage.getItem('sleepLogs')||'[]');
+  logs.unshift({date,sleep,mood});
+  localStorage.setItem('sleepLogs', JSON.stringify(logs.slice(0,30)));
+  renderLogs();
+}
+
+function renderLogs(){
+  const logs = JSON.parse(localStorage.getItem('sleepLogs')||'[]');
+  const ln = document.getElementById('log_list');
+  if(!logs.length){ ln.innerHTML = '<div class="small">No logs yet — add sleep and mood entries.</div>'; return;}
+  ln.innerHTML = '<div style="font-weight:700;margin-bottom:6px">Recent logs</div>';
+  logs.slice(0,8).forEach(l=>{
+    const el = document.createElement('div');
+    el.className = 'small';
+    el.style.marginBottom='6px';
+    el.innerText = `${l.date} • Sleep: ${l.sleep}h • Mood: ${['','😔','😟','😐','🙂','😀'][l.mood]||l.mood}`;
+    ln.appendChild(el);
+  });
+}
+renderLogs();
+
+/* =========================
+   DOWNLOADS & assets
+   ========================= */
+
+const SYMPTOM_C = `/* symptom_checker.c - educational demo */
+#include <stdio.h>
+int main(){ printf("Symptom checker C demo - educational only.\\n"); return 0; }`;
+const TRIAGE_C = `/* triage_ecg_demo.c - educational demo */
+#include <stdio.h>
+int main(){ printf("Triage + ECG demo - educational only.\\n"); return 0; }`;
+const PRESENTATION = `Presentation Outline:
+1) Intro: aim & limitations (educational demo, not medical).
+2) Explain triage formula and red-flag safety.
+3) Show ECG analysis: RR, SDNN, flags.
+4) Demonstrate calories & fitness personalization.
+5) Q&A & next steps (data, validation, ethics).`;
+
+function download(name, content){
+  const blob = new Blob([content], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* =========================
+   Initialization & helpers
+   ========================= */
+
+function scrollTo(sel){ document.querySelector(sel).scrollIntoView({behavior:'smooth', block:'center'}); }
+function scrollToSection(id){ document.getElementById(id).scrollIntoView({behavior:'smooth', block:'center'}); }
+
+// load saved calorie goal if exists
+(function init(){
+  const g = parseInt(localStorage.getItem('myhealth_cal_goal')||0);
+  if(g) { calGoal = g; document.getElementById('cal_goal').innerText = calGoal; }
+  // load consumed
+  const c = parseInt(localStorage.getItem('calConsumed')||0); if(c) calConsumed = c;
+  updateCalUI();
+  renderFoodHistory();
+})();
+</script>
+</body>
